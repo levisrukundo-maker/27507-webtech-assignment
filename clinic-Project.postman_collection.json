@@ -1,0 +1,485 @@
+{
+  "info": {
+    "name": "clinic-Project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "A1 Patients by last name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/patients/by-last-name?lastName=mutabazi",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "patients",
+            "by-last-name"
+          ],
+          "query": [
+            {
+              "key": "lastName",
+              "value": "mutabazi"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "DERIVED: findByLastNameIgnoreCaseOrderByFirstNameAsc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Only Mutabazi, sorted by first name', function () {",
+              "    var names = pm.response.json().map(function (p) { return p.firstName; });",
+              "    pm.expect(names).to.eql(names.slice().sort());",
+              "    pm.response.json().forEach(function (p) { pm.expect(p.lastName.toLowerCase()).to.eql('mutabazi'); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A2 Appointments by status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/by-status?status=SCHEDULED",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "appointments",
+            "by-status"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "SCHEDULED"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "DERIVED: findByStatusOrderByAppointmentDateAsc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('All SCHEDULED, earliest first', function () {",
+              "    var d = pm.response.json().map(function (a) { return a.appointmentDate; });",
+              "    pm.expect(d).to.eql(d.slice().sort());",
+              "    pm.response.json().forEach(function (a) { pm.expect(a.status).to.eql('SCHEDULED'); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A3 Appointments between dates",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/between?start=2026-10-01&end=2026-10-31",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "appointments",
+            "between"
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "end",
+              "value": "2026-10-31"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "DERIVED: findByAppointmentDateBetweenOrderByAppointmentDateAsc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Only October, ordered by date', function () {",
+              "    var d = pm.response.json().map(function (a) { return a.appointmentDate; });",
+              "    pm.expect(d).to.eql(d.slice().sort());",
+              "    d.forEach(function (x) { pm.expect(x >= '2026-10-01' && x <= '2026-10-31').to.be.true; });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A4 No double booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/save",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "appointments",
+            "save"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "DERIVED: existsByDoctorAndAppointmentDateAndStatusNot. Dr. Benjamin Masabo already has an active appointment on 2026-10-20, so this returns 409.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"appointmentDate\": \"2026-10-20\",\n  \"reason\": \"Checkup\",\n  \"status\": \"SCHEDULED\",\n  \"patient\": {\n    \"id\": \"d16bfed3-6be3-4be8-847c-74ce4bf25f70\"\n  },\n  \"doctor\": {\n    \"id\": \"dc5b554b-cd8e-4ead-a8b8-757d770d6ddd\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('Booked message', function () { pm.expect(pm.response.text()).to.eql('Doctor is already booked on that date'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B1 Doctors by specialization",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/by-specialization?name=cardiology",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "by-specialization"
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "cardiology"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: JOIN d.specializations s WHERE LOWER(s.name) = LOWER(:name)"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returns at least one doctor', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B2 Doctors without office",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/without-office",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "without-office"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: WHERE d.office IS NULL ORDER BY d.lastName"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Every doctor has no office', function () {",
+              "    pm.response.json().forEach(function (d) { pm.expect(d.office).to.eql(null); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B3 Unused specializations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/specializations/unused",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "specializations",
+            "unused"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: WHERE s.doctors IS EMPTY"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Neurology is unused', function () {",
+              "    pm.expect(pm.response.json().map(function (s) { return s.name; })).to.include('Neurology');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B4 Patients of a doctor",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/patients/of-doctor/dc5b554b-cd8e-4ead-a8b8-757d770d6ddd",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "patients",
+            "of-doctor",
+            "dc5b554b-cd8e-4ead-a8b8-757d770d6ddd"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: SELECT DISTINCT a.patient FROM Appointment a WHERE a.doctor.id = :doctorId. Unknown id returns 404."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Each patient listed once', function () {",
+              "    var ids = pm.response.json().map(function (p) { return p.id; });",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1 Appointments per status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/stats/by-status",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "appointments",
+            "stats",
+            "by-status"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: SELECT a.status, COUNT(a) FROM Appointment a GROUP BY a.status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Rows of [status, count]', function () {",
+              "    pm.response.json().forEach(function (r) { pm.expect(r.length).to.eql(2); pm.expect(r[1]).to.be.above(0); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C2 Frequent patients",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/patients/frequent?min=3",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "patients",
+            "frequent"
+          ],
+          "query": [
+            {
+              "key": "min",
+              "value": "3"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: GROUP BY p HAVING COUNT(a) >= :min ORDER BY COUNT(a) DESC"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returns at least one patient', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C3 Busiest office",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/offices/busiest",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "offices",
+            "busiest"
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL: Appointment -> Doctor -> Office, ORDER BY COUNT(a) DESC, top row only"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Name, number and count', function () { pm.expect(pm.response.json().length).to.eql(3); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4 Cancel doctor day",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/cancel-day?doctorId=dc5b554b-cd8e-4ead-a8b8-757d770d6ddd&date=2026-10-20",
+          "host": [
+            "localhost"
+          ],
+          "path": [
+            "api",
+            "appointments",
+            "cancel-day"
+          ],
+          "query": [
+            {
+              "key": "doctorId",
+              "value": "dc5b554b-cd8e-4ead-a8b8-757d770d6ddd"
+            },
+            {
+              "key": "date",
+              "value": "2026-10-20"
+            }
+          ],
+          "protocol": "http",
+          "port": "8081"
+        },
+        "description": "JPQL UPDATE with @Modifying and @Transactional. Run this one last: it changes data."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Returns cancelled count', function () { pm.expect(pm.response.text()).to.match(/^\\d+ appointments cancelled$/); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
