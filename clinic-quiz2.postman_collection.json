@@ -1,0 +1,578 @@
+{
+  "info": {
+    "name": "clinic-quiz2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "A1",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/9da5c4bd-6076-47e2-ab06-0f3c8149541c/specializations/bb9dded0-3c35-444a-836e-a62adced81cc",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "doctors",
+            "9da5c4bd-6076-47e2-ab06-0f3c8149541c",
+            "specializations",
+            "bb9dded0-3c35-444a-836e-a62adced81cc"
+          ]
+        },
+        "description": "Many-to-many: contains, add, save the owner (Doctor).\n200 'Specialization added to the doctor'.\nERROR: send it a second time -> 409 'The doctor already has that specialization'. All-zeros doctorId -> 404."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A2",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/9da5c4bd-6076-47e2-ab06-0f3c8149541c/specializations/bb9dded0-3c35-444a-836e-a62adced81cc",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "doctors",
+            "9da5c4bd-6076-47e2-ab06-0f3c8149541c",
+            "specializations",
+            "bb9dded0-3c35-444a-836e-a62adced81cc"
+          ]
+        },
+        "description": "Many-to-many: contains, remove, save. Run A1 first.\n200 'Specialization removed from the doctor'.\nERROR: send it a second time -> 409 'The doctor does not have that specialization'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A3",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/offices/free",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "offices",
+            "free"
+          ]
+        },
+        "description": "JPQL NOT EXISTS subquery, ORDER BY officeNumber. Returns office 104.\nNo error case in the spec: run A4 then A3 again to show office 103 is now free."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A4",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/a728f2b4-0dd3-471a-80a8-0759fd5c82c9/office?officeNumber=104",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "doctors",
+            "a728f2b4-0dd3-471a-80a8-0759fd5c82c9",
+            "office"
+          ],
+          "query": [
+            {
+              "key": "officeNumber",
+              "value": "104"
+            }
+          ]
+        },
+        "description": "DERIVED existsByOfficeAndIdNot.\n200 'Office changed successfully'. Afterwards set officeNumber=103 to move Feeza back.\nERROR: officeNumber=101 -> 409 'That office is taken by other doctor'. officeNumber=999 -> 404."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/save",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "appointments",
+            "save"
+          ]
+        },
+        "description": "Business rule: isBefore(LocalDate.now()), status forced to SCHEDULED (check /api/appointments/all).\nERROR: appointmentDate 2026-10-01 -> 400 'Appointment date cannot be in the past'.\nSending the same body twice -> 409 'Doctor is already booked on that date'.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"appointmentDate\": \"2026-12-01\",\n  \"reason\": \"Follow-up\",\n  \"status\": \"COMPLETED\",\n  \"patient\": {\n    \"id\": \"2bdcf492-00e7-435d-b3a4-ed8be2208598\"\n  },\n  \"doctor\": {\n    \"id\": \"9da5c4bd-6076-47e2-ab06-0f3c8149541c\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B2",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/681c9b4c-cba9-4e5e-b51d-f50d40baa8b2/status?status=CONFIRMED",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "appointments",
+            "681c9b4c-cba9-4e5e-b51d-f50d40baa8b2",
+            "status"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "CONFIRMED"
+            }
+          ]
+        },
+        "description": "Business rule, enums compared with ==.\n200 'Appointment status updated successfully'.\nERROR: id de63d74b-8933-43d2-be14-09e4fb05aee4 (COMPLETED) with status=SCHEDULED -> 400 'Cannot change status from COMPLETED to SCHEDULED'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B3",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/appointments/6a1c93da-b8a3-4eb3-bef7-57e6a3d98ddd/reschedule?newDate=2026-12-12",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "appointments",
+            "6a1c93da-b8a3-4eb3-bef7-57e6a3d98ddd",
+            "reschedule"
+          ],
+          "query": [
+            {
+              "key": "newDate",
+              "value": "2026-12-12"
+            }
+          ]
+        },
+        "description": "DERIVED existsByDoctorAndAppointmentDateAndStatusNot + rules.\n200 'Appointment rescheduled successfully', status back to SCHEDULED.\nERROR: id 960976e5-6f4e-4739-b7c2-7a1470b9de0a with newDate=2026-11-03 -> 409 'Doctor is already booked on that date'. id de63d74b-... -> 400 'A COMPLETED appointment cannot be rescheduled'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8081/api/prescriptions/save?appointmentId=1b3b93fd-b65d-4a11-a029-f391deeb08ce",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "prescriptions",
+            "save"
+          ],
+          "query": [
+            {
+              "key": "appointmentId",
+              "value": "1b3b93fd-b65d-4a11-a029-f391deeb08ce"
+            }
+          ]
+        },
+        "description": "New entity, @ManyToOne, rule: only COMPLETED appointments.\n201 'Prescription saved successfully'.\nERROR: appointmentId=681c9b4c-cba9-4e5e-b51d-f50d40baa8b2 (SCHEDULED) -> 400 'Prescriptions are only for COMPLETED appointments'. All-zeros -> 404.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"medicineName\": \"Amoxicillin\",\n  \"dosage\": \"1 tablet, 3 times a day\",\n  \"durationDays\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () { pm.response.to.have.status(201); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C2",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/prescriptions/appointment/de63d74b-8933-43d2-be14-09e4fb05aee4",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "prescriptions",
+            "appointment",
+            "de63d74b-8933-43d2-be14-09e4fb05aee4"
+          ]
+        },
+        "description": "DERIVED findByAppointment.\nERROR: all-zeros id -> 404 'The appointment with that id does not exist'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C3",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/prescriptions/patient/SS1001",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "prescriptions",
+            "patient",
+            "SS1001"
+          ]
+        },
+        "description": "JPQL path navigation p.appointment.patient.ssNumber, ORDER BY issuedDate DESC.\nNo error in the spec: SS1003 -> empty list."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8081/api/prescriptions/update/e4862a7a-3265-44d0-9ba4-464c1d06f1f5",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "prescriptions",
+            "update",
+            "e4862a7a-3265-44d0-9ba4-464c1d06f1f5"
+          ]
+        },
+        "description": "CRUD + DERIVED existsByAppointment.\nPUT 200 'Prescription updated successfully'. DELETE /api/prescriptions/delete/{id} -> 200 'Prescription deleted successfully'.\nERROR: all-zeros id -> 404 'The prescription with that id does not exist'. DELETE /api/appointments/delete/de63d74b-8933-43d2-be14-09e4fb05aee4 -> 409 'That appointment has prescriptions, delete them first'.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"medicineName\": \"Amoxicillin\",\n  \"dosage\": \"1 tablet, 2 times a day\",\n  \"durationDays\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "D1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/a728f2b4-0dd3-471a-80a8-0759fd5c82c9/agenda?date=2026-10-20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "doctors",
+            "a728f2b4-0dd3-471a-80a8-0759fd5c82c9",
+            "agenda"
+          ],
+          "query": [
+            {
+              "key": "date",
+              "value": "2026-10-20"
+            }
+          ]
+        },
+        "description": "DERIVED findByDoctorAndAppointmentDateAndStatusNot. Feeza has 2 on 10-20, the CANCELLED one is hidden.\nERROR: all-zeros doctorId -> 404 'The doctor with that id does not exist'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "D2",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/patients/SS1001/upcoming",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "patients",
+            "SS1001",
+            "upcoming"
+          ]
+        },
+        "description": "DERIVED findByPatientAndAppointmentDateGreaterThanEqualAndStatusInOrderByAppointmentDateAsc.\nERROR: /api/patients/NOPE/upcoming -> 404 'That patient with that ssnumber does not exist'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "D3",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/doctors/search?name=bir",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "doctors",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "bir"
+            }
+          ]
+        },
+        "description": "JPQL LIKE, LOWER, OR, ORDER BY lastName. 'bir' finds Ingabire.\nNo error in the spec: name=gis -> empty list."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "D4",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/api/dashboard/summary",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "api",
+            "dashboard",
+            "summary"
+          ]
+        },
+        "description": "count(), DERIVED countByAppointmentDate and countByStatus, reuse of the A3 query. LinkedHashMap keeps the key order."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
