@@ -59,6 +59,13 @@ public class PatientController {
         return new ResponseEntity<>(patientService.getFrequentPatients(min), HttpStatus.OK);
     }
 
+    @GetMapping(value = "/{ssNumber}/upcoming")
+    public ResponseEntity<?> getUpcomingAppointments(@PathVariable String ssNumber) {
+        return patientService.getUpcomingAppointments(ssNumber)
+                .<ResponseEntity<?>>map(appointments -> new ResponseEntity<>(appointments, HttpStatus.OK))
+                .orElse(new ResponseEntity<>("That patient with that ssnumber does not exist", HttpStatus.NOT_FOUND));
+    }
+
     @GetMapping(value = "/{id}")
     public ResponseEntity<?> getPatientById(@PathVariable UUID id) {
         return patientService.getPatientById(id)

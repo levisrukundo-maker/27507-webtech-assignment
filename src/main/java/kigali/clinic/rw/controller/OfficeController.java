@@ -39,6 +39,11 @@ public class OfficeController {
         return new ResponseEntity<>(offServe.getAllOffices(), HttpStatus.OK);
     }
 
+    @GetMapping(value = "/free")
+    public ResponseEntity<List<Office>> getFreeOffices() {
+        return new ResponseEntity<>(offServe.getFreeOffices(), HttpStatus.OK);
+    }
+
     @GetMapping(value = "/busiest")
     public ResponseEntity<?> getBusiestOffice() {
         return offServe.getBusiestOffice()

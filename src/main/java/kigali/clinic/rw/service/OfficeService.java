@@ -32,6 +32,10 @@ public class OfficeService {
         return offRepo.findById(id);
     }
 
+    public List<Office> getFreeOffices() {
+        return offRepo.findFreeOffices();
+    }
+
     public Optional<Object[]> getBusiestOffice() {
         List<Object[]> rows = offRepo.findOfficesByAppointmentCount();
         if (rows.isEmpty()) {

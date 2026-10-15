@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import kigali.clinic.rw.domain.Appointment;
 import kigali.clinic.rw.domain.AppointmentStatus;
 import kigali.clinic.rw.repository.AppointmentRepository;
+import kigali.clinic.rw.repository.PrescriptionRepository;
 
 @Service
 public class AppointmentService {
@@ -19,7 +20,14 @@ public class AppointmentService {
     @Autowired
     private AppointmentRepository appointmentRepo;
 
+    @Autowired
+    private PrescriptionRepository prescriptionRepo;
+
     public String saveAppointment(Appointment appointment) {
+        if (appointment.getAppointmentDate().isBefore(LocalDate.now())) {
+            return "Appointment date cannot be in the past";
+        }
+        appointment.setStatus(AppointmentStatus.SCHEDULED);
         if (appointmentRepo.existsByDoctorAndAppointmentDateAndStatusNot(
                 appointment.getDoctor(), appointment.getAppointmentDate(), AppointmentStatus.CANCELLED)) {
             return "Doctor is already booked on that date";
@@ -54,6 +62,48 @@ public class AppointmentService {
         return cancelled + " appointments cancelled";
     }
 
+    public String changeStatus(UUID id, AppointmentStatus newStatus) {
+        Optional<Appointment> existing = appointmentRepo.findById(id);
+        if (existing.isEmpty()) {
+            return "The appointment with that id does not exist";
+        }
+        Appointment appointment = existing.get();
+        AppointmentStatus current = appointment.getStatus();
+        boolean allowed = (current == AppointmentStatus.SCHEDULED
+                && (newStatus == AppointmentStatus.CONFIRMED || newStatus == AppointmentStatus.CANCELLED))
+                || (current == AppointmentStatus.CONFIRMED
+                && (newStatus == AppointmentStatus.COMPLETED || newStatus == AppointmentStatus.CANCELLED));
+        if (!allowed) {
+            return "Cannot change status from " + current + " to " + newStatus;
+        }
+        appointment.setStatus(newStatus);
+        appointmentRepo.save(appointment);
+        return "Appointment status updated successfully";
+    }
+
+    public String rescheduleAppointment(UUID id, LocalDate newDate) {
+        Optional<Appointment> existing = appointmentRepo.findById(id);
+        if (existing.isEmpty()) {
+            return "The appointment with that id does not exist";
+        }
+        Appointment appointment = existing.get();
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED
+                || appointment.getStatus() == AppointmentStatus.CANCELLED) {
+            return "A " + appointment.getStatus() + " appointment cannot be rescheduled";
+        }
+        if (newDate.isBefore(LocalDate.now())) {
+            return "Appointment date cannot be in the past";
+        }
+        if (appointmentRepo.existsByDoctorAndAppointmentDateAndStatusNot(
+                appointment.getDoctor(), newDate, AppointmentStatus.CANCELLED)) {
+            return "Doctor is already booked on that date";
+        }
+        appointment.setAppointmentDate(newDate);
+        appointment.setStatus(AppointmentStatus.SCHEDULED);
+        appointmentRepo.save(appointment);
+        return "Appointment rescheduled successfully";
+    }
+
     public String updateAppointment(UUID id, Appointment updated) {
         Optional<Appointment> existing = appointmentRepo.findById(id);
         if (existing.isEmpty()) {
@@ -62,7 +112,6 @@ public class AppointmentService {
         Appointment appointment = existing.get();
         appointment.setAppointmentDate(updated.getAppointmentDate());
         appointment.setReason(updated.getReason());
-        appointment.setStatus(updated.getStatus());
         appointment.setPatient(updated.getPatient());
         appointment.setDoctor(updated.getDoctor());
         appointmentRepo.save(appointment);
@@ -70,8 +119,12 @@ public class AppointmentService {
     }
 
     public String deleteAppointment(UUID id) {
-        if (appointmentRepo.findById(id).isEmpty()) {
+        Optional<Appointment> existing = appointmentRepo.findById(id);
+        if (existing.isEmpty()) {
             return "Appointment not found";
+        }
+        if (prescriptionRepo.existsByAppointment(existing.get())) {
+            return "That appointment has prescriptions, delete them first";
         }
         appointmentRepo.deleteById(id);
         return "Appointment deleted successfully";

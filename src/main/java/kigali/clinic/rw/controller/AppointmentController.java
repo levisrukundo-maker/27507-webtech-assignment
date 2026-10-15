@@ -34,6 +34,8 @@ public class AppointmentController {
         String message = appointmentService.saveAppointment(appointment);
         if (message.equals("Appointment saved successfully")) {
             return new ResponseEntity<>(message, HttpStatus.OK);
+        } else if (message.equals("Appointment date cannot be in the past")) {
+            return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
         }
         return new ResponseEntity<>(message, HttpStatus.CONFLICT);
     }
@@ -74,6 +76,32 @@ public class AppointmentController {
                 .orElse(new ResponseEntity<>("Appointment not found", HttpStatus.NOT_FOUND));
     }
 
+    @PatchMapping(value = "/{id}/status")
+    public ResponseEntity<?> changeStatus(@PathVariable UUID id, @RequestParam AppointmentStatus status) {
+        String message = appointmentService.changeStatus(id, status);
+        if (message.equals("Appointment status updated successfully")) {
+            return new ResponseEntity<>(message, HttpStatus.OK);
+        } else if (message.startsWith("Cannot change status from")) {
+            return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
+        }
+        return new ResponseEntity<>(message, HttpStatus.NOT_FOUND);
+    }
+
+    @PatchMapping(value = "/{id}/reschedule")
+    public ResponseEntity<?> rescheduleAppointment(@PathVariable UUID id, @RequestParam String newDate) {
+        LocalDate date = LocalDate.parse(newDate);
+        String message = appointmentService.rescheduleAppointment(id, date);
+        if (message.equals("Appointment rescheduled successfully")) {
+            return new ResponseEntity<>(message, HttpStatus.OK);
+        } else if (message.endsWith("appointment cannot be rescheduled")
+                || message.equals("Appointment date cannot be in the past")) {
+            return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
+        } else if (message.equals("Doctor is already booked on that date")) {
+            return new ResponseEntity<>(message, HttpStatus.CONFLICT);
+        }
+        return new ResponseEntity<>(message, HttpStatus.NOT_FOUND);
+    }
+
     @PutMapping(value = "/update/{id}")
     public ResponseEntity<?> updateAppointment(@PathVariable UUID id, @RequestBody Appointment appointment) {
         String message = appointmentService.updateAppointment(id, appointment);
@@ -88,6 +116,8 @@ public class AppointmentController {
         String message = appointmentService.deleteAppointment(id);
         if (message.equals("Appointment deleted successfully")) {
             return new ResponseEntity<>(message, HttpStatus.OK);
+        } else if (message.equals("That appointment has prescriptions, delete them first")) {
+            return new ResponseEntity<>(message, HttpStatus.CONFLICT);
         }
         return new ResponseEntity<>(message, HttpStatus.NOT_FOUND);
     }
