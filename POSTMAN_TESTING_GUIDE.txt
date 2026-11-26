@@ -1,0 +1,132 @@
+====================================================
+        CLINIC API - POSTMAN TESTING GUIDE
+====================================================
+Base URL: http://localhost:8080
+Make sure the app is running before testing.
+
+
+====================================================
+1. OFFICE
+====================================================
+
+--- CREATE OFFICE ---
+Method : POST
+URL    : http://localhost:8080/api/office/save
+Body   : raw > JSON
+{
+    "name": "Office A",
+    "officeNumber": 101
+}
+
+--- GET ALL OFFICES ---
+Method : GET
+URL    : http://localhost:8080/api/office/all
+
+--- GET OFFICE BY ID ---
+Method : GET
+URL    : http://localhost:8080/api/office/{id}
+Example: http://localhost:8080/api/office/550e8400-e29b-41d4-a716-446655440000
+
+--- UPDATE OFFICE ---
+Method : PUT
+URL    : http://localhost:8080/api/office/update/{id}
+Body   : raw > JSON
+{
+    "name": "Office B",
+    "officeNumber": 202
+}
+
+--- DELETE OFFICE ---
+Method : DELETE
+URL    : http://localhost:8080/api/office/delete/{id}
+
+
+====================================================
+2. DOCTOR
+====================================================
+
+--- CREATE DOCTOR ---
+Method : POST
+URL    : http://localhost:8080/api/doctor/save
+Body   : raw > JSON
+{
+    "firstName": "John",
+    "lastName": "Doe",
+    "dateOfBirth": "1985-06-15"
+}
+
+--- GET ALL DOCTORS ---
+Method : GET
+URL    : http://localhost:8080/api/doctor/all
+
+--- GET DOCTOR BY ID ---
+Method : GET
+URL    : http://localhost:8080/api/doctor/{id}
+Example: http://localhost:8080/api/doctor/550e8400-e29b-41d4-a716-446655440000
+
+--- UPDATE DOCTOR ---
+Method : PUT
+URL    : http://localhost:8080/api/doctor/update/{id}
+Body   : raw > JSON
+{
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "dateOfBirth": "1990-03-20"
+}
+
+--- DELETE DOCTOR ---
+Method : DELETE
+URL    : http://localhost:8080/api/doctor/delete/{id}
+
+
+====================================================
+3. PATIENT
+====================================================
+
+--- CREATE PATIENT ---
+Method : POST
+URL    : http://localhost:8080/api/patient/save
+Body   : raw > JSON
+{
+    "firstName": "Alice",
+    "lastName": "Johnson",
+    "dateOfBirth": "2000-01-10"
+}
+
+--- GET ALL PATIENTS ---
+Method : GET
+URL    : http://localhost:8080/api/patient/all
+
+--- GET PATIENT BY ID ---
+Method : GET
+URL    : http://localhost:8080/api/patient/{id}
+Example: http://localhost:8080/api/patient/550e8400-e29b-41d4-a716-446655440000
+
+--- UPDATE PATIENT ---
+Method : PUT
+URL    : http://localhost:8080/api/patient/update/{id}
+Body   : raw > JSON
+{
+    "firstName": "Alice",
+    "lastName": "Williams",
+    "dateOfBirth": "2000-01-10"
+}
+
+--- DELETE PATIENT ---
+Method : DELETE
+URL    : http://localhost:8080/api/patient/delete/{id}
+
+
+====================================================
+NOTES
+====================================================
+- For POST and PUT requests, set Header:
+    Key  : Content-Type
+    Value: application/json
+
+- Replace {id} with the actual UUID returned
+  after creating a record.
+
+- IDs are auto-generated UUIDs, copy them from
+  the GET /all response.
+====================================================
